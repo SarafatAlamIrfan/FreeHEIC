@@ -120,7 +120,8 @@ void CheckWicRegistration(IWICImagingFactory* factory) {
     }
 }
 
-void CheckWicDecode(IWICImagingFactory* factory, const std::wstring& path, int expectW, int expectH, bool requireOurs) {
+// Returns the decoded size's longest side (0 if decoding failed).
+UINT CheckWicDecode(IWICImagingFactory* factory, const std::wstring& path, int expectW, int expectH, bool requireOurs) {
     wprintf(L"\nOpening %ls through WIC (as Paint, Photo Viewer and Office do)\n", path.c_str());
     auto t0 = std::chrono::steady_clock::now();
     Com<IWICBitmapDecoder> decoder;
@@ -128,7 +129,7 @@ void CheckWicDecode(IWICImagingFactory* factory, const std::wstring& path, int e
                                                     &decoder);
     if (FAILED(hr)) {
         Fail(L"Windows could not find a decoder for this file (" + Hr(hr) + L")");
-        return;
+        return 0;
     }
 
     Com<IWICBitmapDecoderInfo> dinfo;
@@ -147,7 +148,7 @@ void CheckWicDecode(IWICImagingFactory* factory, const std::wstring& path, int e
     hr = decoder->GetFrame(0, &frame);
     if (FAILED(hr)) {
         Fail(L"The chosen decoder could not decode the photo (" + Hr(hr) + L")");
-        return;
+        return 0;
     }
     UINT w = 0, h = 0;
     frame->GetSize(&w, &h);
@@ -162,7 +163,7 @@ void CheckWicDecode(IWICImagingFactory* factory, const std::wstring& path, int e
     if (SUCCEEDED(hr)) hr = conv->CopyPixels(nullptr, w * 4, static_cast<UINT>(pixels.size()), pixels.data());
     if (FAILED(hr)) {
         Fail(L"Reading pixels failed (" + Hr(hr) + L")");
-        return;
+        return 0;
     }
     wchar_t msg[128];
     swprintf(msg, 128, L"Decoded %ux%u pixels in %.0f ms", w, h, MsSince(t0));
@@ -179,11 +180,13 @@ void CheckWicDecode(IWICImagingFactory* factory, const std::wstring& path, int e
         hr = frame->CopyPixels(&r, r.Width * 4, static_cast<UINT>(part.size()), part.data());
         if (FAILED(hr)) Fail(L"Reading a rectangle of pixels failed (" + Hr(hr) + L")");
     }
+    return w > h ? w : h;
 }
 
 // ------------------------------------------------------------ thumbnails
 
-void CheckThumbnail(const std::wstring& path) {
+// imageLongest: longest side of the photo, if known (0 = unknown).
+void CheckThumbnail(const std::wstring& path, UINT imageLongest) {
     wprintf(L"\nFile Explorer thumbnails\n");
     const std::wstring ours = Guid(CLSID_FreeHeicThumbnailProvider);
     const std::wstring slot = L"\\ShellEx\\" FREEHEIC_SHELLEX_THUMBNAIL;
@@ -217,7 +220,10 @@ void CheckThumbnail(const std::wstring& path) {
         GetObjectW(bmp, sizeof(bm), &bm);
         wchar_t msg[128];
         swprintf(msg, 128, L"Made a %ldx%ld thumbnail in %.0f ms", bm.bmWidth, bm.bmHeight, MsSince(t0));
-        if (bm.bmWidth <= 256 && bm.bmHeight <= 256 && (bm.bmWidth == 256 || bm.bmHeight == 256)) Pass(msg);
+        // Fits in 256x256; smaller photos are not enlarged.
+        const LONG longest = bm.bmWidth > bm.bmHeight ? bm.bmWidth : bm.bmHeight;
+        const LONG expected = imageLongest ? LONG(imageLongest < 256 ? imageLongest : 256) : longest;
+        if (longest <= 256 && longest == expected) Pass(msg);
         else Fail(std::wstring(msg) + L" (wrong size)");
         DeleteObject(bmp);
     } else {
@@ -364,6 +370,7 @@ int wmain(int argc, wchar_t** argv) {
     const bool haveMf = mfplat && SUCCEEDED(MFStartup(MF_VERSION, MFSTARTUP_FULL));
 
     {
+        UINT imageLongest = 0;
         Com<IWICImagingFactory> factory;
         HRESULT hr = CoCreateInstance(CLSID_WICImagingFactory, nullptr, CLSCTX_INPROC_SERVER, IID_IWICImagingFactory,
                                       reinterpret_cast<void**>(&factory));
@@ -371,9 +378,9 @@ int wmain(int argc, wchar_t** argv) {
             Fail(L"Windows Imaging Component is unavailable (" + Hr(hr) + L")");
         } else {
             CheckWicRegistration(factory.p);
-            if (!photo.empty()) CheckWicDecode(factory.p, photo, expectW, expectH, requireOurs);
+            if (!photo.empty()) imageLongest = CheckWicDecode(factory.p, photo, expectW, expectH, requireOurs);
         }
-        CheckThumbnail(photo);
+        CheckThumbnail(photo, imageLongest);
         if (haveMf) {
             CheckVideoRegistration(requireOurs);
             if (!video.empty()) CheckVideoDecode(video, expectFrames, requireOurs);
