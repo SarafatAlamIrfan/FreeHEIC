@@ -1,0 +1,6 @@
+; Exports of the FreeHEIC COM servers (FreeHeicCodec.dll, FreeHevcDecoder.dll)
+EXPORTS
+    DllCanUnloadNow     PRIVATE
+    DllGetClassObject   PRIVATE
+    DllRegisterServer   PRIVATE
+    DllUnregisterServer PRIVATE

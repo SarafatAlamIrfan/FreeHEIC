@@ -1,0 +1,15 @@
+{
+  "$schema": "https://raw.githubusercontent.com/microsoft/vcpkg-tool/main/docs/vcpkg.schema.json",
+  "name": "freeheic",
+  "version": "1.0.0",
+  "description": "Open-source HEIC image and HEVC video support for Windows",
+  "license": "LGPL-3.0-or-later",
+  "dependencies": [
+    {
+      "name": "libheif",
+      "default-features": false,
+      "features": [ "libde265" ]
+    },
+    "libde265"
+  ]
+}

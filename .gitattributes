@@ -1,0 +1,7 @@
+* text=auto
+*.heic binary
+*.mp4 binary
+*.packets binary
+*.iss text eol=crlf
+*.rc.in text eol=crlf
+*.def text eol=crlf
