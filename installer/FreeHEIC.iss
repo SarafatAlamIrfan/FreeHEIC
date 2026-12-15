@@ -44,8 +44,10 @@ MinVersion=10.0.17763
 WizardStyle=modern
 OutputDir=..\out
 OutputBaseFilename=FreeHEIC-Setup-{#AppVersion}
-Compression=lzma2/max
-SolidCompression=yes
+; Moderate, non-solid compression: "max" solid LZMA makes the installer look
+; packed/obfuscated to antivirus heuristics, for a saving of a few hundred KB.
+Compression=lzma2/normal
+SolidCompression=no
 UninstallDisplayName=FreeHEIC
 UninstallDisplayIcon={app}\heic2jpg.exe
 ; Explorer may have our DLLs loaded; replace them on restart instead of
@@ -53,7 +55,14 @@ UninstallDisplayIcon={app}\heic2jpg.exe
 CloseApplications=no
 ChangesAssociations=yes
 VersionInfoVersion={#AppVersionNumeric}
-VersionInfoDescription=FreeHEIC Setup
+VersionInfoDescription=FreeHEIC Setup - HEIC photo and HEVC video support for Windows
+VersionInfoCompany=FreeHEIC contributors
+VersionInfoCopyright=Copyright (C) 2026 FreeHEIC contributors. LGPL-3.0-or-later.
+VersionInfoProductName=FreeHEIC
+VersionInfoProductVersion={#AppVersionNumeric}
+VersionInfoProductTextVersion={#AppVersion}
+VersionInfoOriginalFileName=FreeHEIC-Setup-{#AppVersion}.exe
+SetupIconFile=..\resources\freeheic.ico
 
 [Types]
 Name: "full"; Description: "Photos, videos and Convert to JPG (recommended)"

@@ -20,7 +20,8 @@ BEGIN
             VALUE "CompanyName", "FreeHEIC contributors"
             VALUE "FileDescription", "FreeHEIC - open-source HEIC/HEVC support for Windows"
             VALUE "FileVersion", "@PROJECT_VERSION@"
-            VALUE "LegalCopyright", "LGPL-3.0-or-later"
+            VALUE "LegalCopyright", "Copyright (C) 2026 FreeHEIC contributors. LGPL-3.0-or-later."
+            VALUE "Comments", "Open source: https://github.com/SarafatAlamIrfan/FreeHEIC"
             VALUE "ProductName", "FreeHEIC"
             VALUE "ProductVersion", "@PROJECT_VERSION@"
         END
