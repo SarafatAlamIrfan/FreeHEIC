@@ -39,7 +39,6 @@ HEIC photos open in programs that use Windows' built-in image system, for exampl
 - **Paint** and **Paint.NET**
 - **Windows Photo Viewer** (where enabled)
 - **Microsoft Word, PowerPoint and Outlook** (*Insert → Pictures*)
-- **IrfanView** and many other viewers and editors
 
 Colours, transparency and rotation are kept.
 
