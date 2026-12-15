@@ -13,6 +13,8 @@ on:
   push:
     branches: [main]
     tags: ["v*"]
+  release:
+    types: [published]
   pull_request:
   workflow_dispatch:
 
@@ -206,7 +208,7 @@ jobs:
         shell: pwsh
         run: |
           $v = '1.0.0'
-          if ('${{ github.ref_type }}' -eq 'tag') { $v = '${{ github.ref_name }}'.TrimStart('v') }
+          if ('${{ github.ref_type }}' -eq 'tag' -or '${{ github.event_name }}' -eq 'release') { $v = '${{ github.ref_name }}'.TrimStart('v') }
           # File properties need a purely numeric version: 1.1.0-rc1 -> 1.1.0
           $numeric = ($v -split '[-+]')[0]
           if ($numeric -notmatch '^\d+(\.\d+){0,3}$') { throw "Tag '$v' is not a version like v1.2.3" }
@@ -255,10 +257,19 @@ jobs:
           if-no-files-found: error
 
       - name: Publish release
-        if: github.ref_type == 'tag'
+        if: github.ref_type == 'tag' || github.event_name == 'release'
         shell: pwsh
         env:
           GH_TOKEN: ${{ github.token }}
-        run: >
-          gh release create "${{ github.ref_name }}" (Get-ChildItem out\*).FullName
-          --title "FreeHEIC ${{ steps.version.outputs.value }}" --generate-notes
+        run: |
+          $files = (Get-ChildItem out\*).FullName
+          # The release may already exist (e.g. created on github.com, which also
+          # creates the tag). Then just attach the files; otherwise create it.
+          gh release view "${{ github.ref_name }}" -R "${{ github.repository }}" *> $null
+          if ($LASTEXITCODE -eq 0) {
+            gh release upload "${{ github.ref_name }}" $files --clobber -R "${{ github.repository }}"
+          } else {
+            gh release create "${{ github.ref_name }}" $files -R "${{ github.repository }}" `
+              --title "FreeHEIC ${{ steps.version.outputs.value }}" --generate-notes
+          }
+          if ($LASTEXITCODE -ne 0) { throw "publishing the release failed" }
